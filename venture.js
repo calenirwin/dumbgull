@@ -133,7 +133,7 @@ function scorecard(i) {
     }
   )
 }
-const isSecond = (i) => chanceIds.includes(i.id) || !!db.returns?.[i.id]
+const isSecond = (i) => chanceIds.includes(i.id) || (i.rival && ['Archived code','Discontinued product','Code handoff'].includes(i.stage)) || !!db.returns?.[i.id]
 function rating(i) {
   const g = scorecard(i).grade
   return `<span class="grade grade-${g}">${ic(gradeIcons[g], 16)}${grades[g]}</span>`
@@ -246,7 +246,7 @@ function ranked(list) {
   return db.prefs ? result.sort((a, b) => fitData(b).value - fitData(a).value) : result
 }
 function chipTake(i) {
-  const text = i.mine
+  const text = i.rival ? scorecard(i).proof : i.mine
     ? i.why
     : i.id === 'tool'
       ? 'The whole cabinet idea is already for rent. Find an underserved building before buying a single screwdriver.'
@@ -389,15 +389,15 @@ function connections() {
     name: n,
     label: c,
     id: 'person' + i,
-    y: 10 + i * 20,
-    color: artColors[i],
+    y: (i + .5) * 100 / people.length,
+    color: artColors[i % artColors.length],
     person: true,
   }))
   const themes = articles.map((a, k) => ({
     name: a.short,
     label: a.tag,
     id: a.id,
-    y: 12.5 + k * 25,
+    y: (k + .5) * 100 / articles.length,
     color: artColors[a.art],
     item: a,
   }))
@@ -422,7 +422,7 @@ function connections() {
   return `<section class="wrap inside map-page">
  <div class="crumb">${link('radar', ic('chevron-left', 18) + 'Founder radar', 'plain')}${pill('December 2026', 'calendar-days')}</div>
  <div class="intro"><div><h1>Follow the connections.</h1><p>Choose a founder or a theme to see who’s trying similar things. Lines connect companies with reporting in this edition.</p></div></div>
- <div id="network"><div class="graph"><div class="paths"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${paths
+ <div id="network"><div class="graph" style="min-height:${Math.max(420, Math.max(people.length,articles.length)*64)}px"><div class="paths"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${paths
    .sort((a, b) => a.active - b.active)
    .map((p) => p.path)
    .join('')}</svg></div>
