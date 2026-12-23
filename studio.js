@@ -73,7 +73,7 @@ function detail(i, tab) {
     '</div>'
   const check = (icon, t, p) =>
     '<div class="fact"><h4 class="row">' + ic(icon, 20) + t + '</h4><p>' + safe(p) + '</p></div>'
-  const rival = rivals[i.art]
+  const rival = i.rival || rivals[i.art]
   const comparison = i.mine
     ? '<p>You identified <b>' +
       safe(i.alt) +
@@ -121,7 +121,7 @@ function detail(i, tab) {
             ? '<p><b>For ' + safe(i.title) + '</b> · ' + safe(i.why) + '</p>'
             : i.mine
               ? ''
-              : '<p><b>Current obstacle</b> · ' + safe(weakPowers[i.art][k]) + '</p>') +
+              : '<p><b>Current obstacle</b> · ' + safe((i.weakPowers || weakPowers[i.art])[k]) + '</p>') +
           '</details>',
       )
       .join('') +
@@ -130,7 +130,7 @@ function detail(i, tab) {
     '<div class="footline">' +
     link(path + '/test', 'Design the first test', 'btn gold') +
     '</div>'
-  const rate = i.mine ? 20 : [29, 55, 75, 99, 15, 25, 100, 4, 120][i.art]
+  const rate = i.mine ? 20 : (i.testPrice ?? [29, 55, 75, 99, 15, 25, 100, 4, 120][i.art])
   const calc =
     '<div class="box"><h3>Can it pay for itself?</h3><p>Try your own numbers for one month. These are example amounts in CAD.</p><div class="calc">' +
     [
