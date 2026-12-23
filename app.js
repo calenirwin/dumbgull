@@ -137,6 +137,8 @@ function savedCount() {
   }
 }
 function art(i, cls = 'art') {
+  if(i.rival){const symbol = {'specdelta':'file-check','agent-replay':'terminal','repair-relay':'wrench','access-sheet':'map-pin','tour-box':'camera','print-relay':'printer','energy-ledger':'receipt','town-calendar':'calendar-days','message-handoff':'message-circle','note-check':'file-text'}[i.id] || 'feather'
+    return '<span class="'+cls+' research-art" aria-hidden="true">'+ic(symbol,68)+'</span>'}
   return '<img class="' + cls + '" src="assets/find-' + i.art + '.webp" alt="" draggable="false">'
 }
 const gitLogo =
@@ -266,7 +268,7 @@ function marketGrid() {
       (market.type === types[0] || i.type === market.type) &&
       (market.source === 'All sources' || i.origin === market.source) &&
       (market.time === 'Time to test' || market.time === i.effort) &&
-      [i.title, i.desc, i.type, i.stage, i.origin, i.customer, i.comp?.[0], i.mine ? i.alt : rivals[i.art][0]]
+      [i.title, i.desc, i.type, i.stage, i.origin, i.customer, i.comp?.[0], i.mine ? i.alt : (i.rival || rivals[i.art])[0]]
         .join(' ')
         .toLowerCase()
         .includes(market.q.trim().toLowerCase()),
@@ -320,7 +322,7 @@ function marketPage() {
     '"></label>' +
     select(
       'marketSource',
-      ['All sources', 'GitHub', 'Reddit', ...(db.my.length ? ['My idea'] : [])],
+      ['All sources', ...new Set(all().map(i => i.origin))],
       market.source,
       'Source',
     ) +
@@ -423,6 +425,9 @@ function radarTeaser() {
 }
 let reading = 'All briefs',
   watch = ''
+function radarEdition() {
+  return '<section class="box radar-edition"><div class="kicker">'+ic('radio',18)+' Founder Radar · '+safe(radarIssue.date)+'</div><h2>'+safe(radarIssue.title)+'</h2><p>'+safe(radarIssue.intro)+'</p><div class="radar-edition-grid">'+radarIssue.items.map(id=>{const a=articles.find(v=>v.id===id);return '<a href="#signal/'+a.id+'"><small>'+safe(a.who.join(' · '))+'</small><b>'+safe(a.title)+'</b></a>'}).join('')+'</div><h3>Pattern spotted</h3><p>'+safe(radarIssue.pattern)+'</p>'+act('followLaunch',ic('plus',18)+' Follow the core watchlist','btn dark')+'<p class="small">Following is saved in this browser. Editorial updates are curated snapshots.</p></section>'
+}
 function radarPage() {
   const list = articles.filter(
     (a) =>
@@ -434,7 +439,7 @@ function radarPage() {
   return (
     '<section class="wrap inside radar-page">' +
     scout(false) +
-    '<div class="radargrid"><div><div class="sectionhead">' +
+    radarEdition() + '<div class="radargrid"><div><div class="sectionhead">' +
     link('connections', ic('network') + 'Explore connections', 'btn white compact') +
     filters(reading, 'read', ['All briefs', 'Following', '2026', 'Archive']) +
     (watch ? act('unwatch', safe(watch) + ic('x', 16), 'tag') : '') +
@@ -457,7 +462,7 @@ function radarPage() {
           '" aria-pressed="' +
           (watch === p) +
           '"><span class="avatar" style="background:' +
-          artColors[idx] +
+          artColors[idx % artColors.length] +
           '">' +
           p
             .split(' ')
@@ -772,6 +777,9 @@ document.addEventListener('click', (e) => {
     watch = ''
     reading = 'All briefs'
     render(true)
+  } else if (action === 'followLaunch') {
+    db.follows = [...new Set([...db.follows,...launchWatch])]
+    persist(); reading = 'Following'; watch = ''; render(true); toast('Core watchlist followed.')
   } else if (action === 'follow') {
     const has = db.follows.includes(key)
     db.follows = has ? db.follows.filter((n) => n !== key) : [...db.follows, key]
