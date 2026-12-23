@@ -1,13 +1,13 @@
 // Newsletter and portable issues share the public editorial data.
 // No reader profile, private experiments or local notes are included in exports.
 const publishing = () => ({
-  subscribe: '',
   address: '',
   image: '',
   rate: 100,
   slots: 4,
   sold: 1,
   ...db.press,
+  subscribe: webLink(db.press?.subscribe) || publicCatchURL(),
 })
 const issueName = (e) => 'The-Daily-Catch-' + e.no
 const subject = (e) => 'The Daily Catch · ' + e.title
@@ -249,11 +249,13 @@ function pubNav(e, tab) {
 }
 function emailPanel(e) {
   const p = publishing()
-  return `<div class="stack"><section class="box"><h3>Distribution</h3>${e.custom ? link('publisher/' + e.no + '/edit', ic('pencil-line', 16) + 'Edit this issue', 'plain') : ''}<p>Share the issue outside the private site. The web file opens on its own. The email draft includes a plain-text alternative.</p>
+  return `<div class="stack"><section class="box"><h3>Distribution</h3>${e.custom ? link('publisher/' + e.no + '/edit', ic('pencil-line', 16) + 'Edit this issue', 'plain') : ''}<p>The web issue opens on its own. The email draft includes a plain-text version. New issues stay in this browser until you export or publish them.</p>
  <div class="fields">${act('newsEml/' + e.no, ic('mail', 18) + 'Download email draft', 'btn gold')}${act('newsWeb/' + e.no, ic('globe', 18) + 'Standalone web issue', 'btn white')}${act('shareNews/' + e.no, ic('share-2', 17) + 'Share copy & files', 'plain')}</div></section>
- <section class="box"><h3>Connect the signup</h3><p class="small">Use a public subscription form hosted by your mailing service. It handles signups and delivery. This private site saves your settings locally.</p>
+ <section class="box"><h3>Daily Catch signups</h3><p class="small">The public signup form saves email requests. Sending is off.</p>
+ <div id="audience" aria-live="polite"></div></section>
+ <section class="box"><h3>Export settings</h3><p class="small">These links go into your downloads. Changing them here only affects this browser.</p>
  <form class="fields" id="pressSetup">
- ${pubField('Hosted signup link', 'subscribe', p.subscribe, 'https://…', 'type="url"')}
+ ${pubField('Signup link for exported issues', 'subscribe', p.subscribe, 'https://…', 'type="url"')}
  ${pubField('Public sponsor contact', 'address', p.address, 'Optional email address', 'type="email"')}
  <button class="btn dark">Save distribution settings</button>
  <details><summary>Export for Kit ${ic('chevron-down', 17)}</summary><p class="small">Upload ${ext('assets/press.png', 'the masthead')} to your public image host and paste the image URL below. Leave blank for a text masthead. Save these settings before exporting.</p>
@@ -307,7 +309,7 @@ function projection(p) {
 function publisher(e, mode) {
   if (mode === 'edit' && e.custom) return composePage(e)
   const tab = ['sponsor', 'sales'].includes(mode) ? mode : 'email'
-  return `<section class="wrap inside publisher"><div class="crumb">${link('catch/' + e.no, ic('chevron-left', 18) + 'The Daily Catch', 'plain')}${pill('Private workspace', 'settings-2')}</div>
+  return `<section class="wrap inside publisher"><div class="crumb">${link('catch/' + e.no, ic('chevron-left', 18) + 'The Daily Catch', 'plain')}${pill('Local drafts', 'settings-2')}</div>
  <h1>Publisher’s desk</h1><p class="lead">${safe(e.title)}</p>${pubNav(e, tab)}
  <div class="pub-grid">${tab === 'sales' ? salesPanel(e) : (tab === 'email' ? emailPanel(e) : sponsorPanel(e)) + `<section class="mailbox"><div class="mail-info"><div><span>Subject</span><b>${safe(subject(e))}</b></div><div><span>Preview</span>${safe(e.pre)}</div></div><div id="mail-output"></div></section>`}</div></section>`
 }
@@ -463,4 +465,23 @@ function saveComposition(f) {
   const saved = persist()
   location.hash = 'publisher/' + issue.no + '/email'
   if (saved) toast('Saved to your local archive. Nothing was sent.')
+}
+
+async function loadAudience() {
+  const box = $('#audience')
+  if (!box) return
+  const back = encodeURIComponent('/#publisher/' + digest(current()[1]).no)
+  const signin = '<a class="plain" target="_top" href="/signin-with-chatgpt?return_to='+back+'">Owner sign-in</a>'
+  try {
+    const result = await fetch('/api/daily-catch/owner',{cache:'no-store'})
+    if (result.status === 403) { box.innerHTML = signin; return }
+    if (!result.ok) throw Error('Unavailable')
+    const {total} = await result.json()
+    if (!Number.isSafeInteger(total)) throw Error('Unavailable')
+    box.innerHTML = `<h4>${total} signup request${total === 1 ? '' : 's'}</h4>
+      <p class="small">Addresses are unverified. Confirm opt-in with your email service before sending.</p>
+      <a href="/api/daily-catch/list.csv" class="btn white compact" download>${ic('download',17)} Export CSV</a>`
+  } catch {
+    box.textContent = 'The signup count is unavailable right now.'
+  }
 }

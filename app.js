@@ -54,7 +54,7 @@ function toast(s) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 3000)
 }
 function current() {
-  return (location.hash.slice(1) || 'home').split('/')
+  return (location.hash.slice(1) || (location.pathname === '/daily-catch' ? 'catch' : 'home')).split('/')
 }
 const all = () => [...db.my, ...ideas]
 const find = (id) => all().find((i) => i.id === id)
@@ -127,7 +127,7 @@ function renderHeader(page) {
     link('publisher/' + digest().no + '/sponsor', 'Sponsor an issue', '') +
     '</div>' +
     act('tour/0', ic('circle-help', 18) + 'How it works', 'plain') +
-    '</div><div class="wrap small footnote">Editorial prototype · Saved in this browser. Public sources inspire the concepts. No code or rights change hands.</div>'
+    '</div><div class="wrap small footnote">Your ideas, notes and drafts stay in this browser. Newsletter signups are saved separately. No code or rights change hands.</div>'
 }
 function savedCount() {
   const n = $('#savedCount')
@@ -651,6 +651,7 @@ function render(keep = false) {
   } else if (p === 'publisher') {
     main.innerHTML = publisher(digest(id), tab)
     previewEmail(digest(id), tab === 'sponsor')
+    loadAudience()
   } else if (p === 'venture' && idea) main.innerHTML = venturePage(idea)
   else if (p === 'connections') main.innerHTML = connections()
   else if (p === 'market') main.innerHTML = marketPage()

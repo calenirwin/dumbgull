@@ -8,7 +8,10 @@ function extraAction(action, key, b) {
       chooseLead()
       break
     case 'subscription':
-      subscribePreview(e)
+      showSignup(e)
+      break
+    case 'leaveCatch':
+      withdrawSignup(b)
       break
     case 'archive':
       pop(
@@ -35,13 +38,13 @@ function extraAction(action, key, b) {
         '',
         e.challenge,
         '',
-        tracked(publishing().subscribe, e.no, 'referral') ||
+        (!e.custom && publicCatchURL() ? tracked(publicCatchURL() + '#catch/' + e.no, e.no, 'referral') : tracked(publishing().subscribe, e.no, 'referral')) ||
           'Full issue attached. Pass it along to a friend who builds things.',
       ].join('\n')
       copyPanel(
         'Pass it along',
         text,
-        'Copy the intro and attach the web issue. It contains the public stories and sources, with no private notes or profile data.',
+        e.custom ? 'Copy the intro and attach the web issue. Local drafts have no public link.' : 'Copy the intro and issue link, or attach a standalone copy. Personal notes stay private.',
         act('newsWeb/' + e.no, ic('download', 17) + 'Web issue', 'btn white') +
           act('newsText/' + e.no, 'Plain text', 'plain'),
       )
@@ -162,11 +165,9 @@ function extendedSubmit(f) {
     case 'composition':
       saveComposition(f)
       break
-    case 'cadence':
-      db.cadence = $('#freq').value
-      persist()
-      modal.close()
-      toast('Preference saved here. Email delivery is still off.')
+    case 'catchSignupDialog':
+    case 'catchSignup':
+      requestSignup(f)
       break
     case 'pressSetup':
       db.press = { ...publishing(), ...obj }

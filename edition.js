@@ -125,14 +125,11 @@ function issueHeader(e, mini = false) {
   return `<div class="press-banner ${mini ? 'press-mini' : ''}"><div class="press-text">${byline(mini ? 'A newsletter by Dumb Gull' : e.weekday + ' · ' + e.date + ' · No. ' + e.no, 'newspaper')}
  <${mini ? 'h2' : 'h1'}>The Daily <em>Catch</em></${mini ? 'h2' : 'h1'}>
  <p>Three overlooked ideas, one founder move and a small bet you can test before the coffee gets cold.</p>
- <div class="actions">${mini ? link('catch', 'Read the latest issue', 'btn dark') : newsletterButton(e)}${mini ? link('publisher/' + e.no + '/sponsor', 'For sponsors', 'plain') : act('archive/' + e.no, ic('archive', 18) + 'Past issues', 'plain')}</div></div>
+ ${mini ? '<div class="actions">' + link('catch', 'Read the latest issue', 'btn dark') + act('subscription/' + e.no, 'Join free', 'plain') + '</div>' : signupBlock(e)}</div>
  <div class="press-img"><img src="assets/press.webp" alt="Chip reading The Daily Catch in a newsboy cap"></div></div>`
 }
 function newsletterButton(e) {
-  const url = webLink(db.press?.subscribe)
-  return url
-    ? `<a class="btn dark" target="_blank" rel="noopener" href="${safe(url)}">${ic('mail', 19)}Subscribe free</a>`
-    : act('subscription/' + e.no, ic('mail', 19) + 'Get the newsletter', 'btn dark')
+  return act('subscription/' + e.no, ic('mail', 19) + (signupCode() ? 'Manage signup' : 'Get the newsletter'), 'btn dark')
 }
 function promote(e) {
   const ad = adFor(e)
@@ -156,7 +153,7 @@ function issueView(e) {
   const personalized = !!db.prefs
   return `<div class="wrap inside news">${issueHeader(e)}
  <div class="issue-bar"><div class="row">${ic('coffee', 19)}<b>3 min read</b><span>·</span>${act('readIssue/' + e.no, db.read?.includes(e.no) ? ic('circle-check', 18) + 'Read' : ic('check', 18) + 'Mark as read', 'plain')}</div>
- <div class="row">${act('shareNews/' + e.no, ic('share-2', 17) + 'Share issue', 'plain')}${link('publisher/' + e.no, ic('mail', 17) + 'Email & sponsors', 'plain')}</div></div>
+ <div class="row">${act('archive/' + e.no, ic('archive', 17) + 'Past issues', 'plain')}${act('shareNews/' + e.no, ic('share-2', 17) + 'Share issue', 'plain')}${link('publisher/' + e.no, ic('mail', 17) + 'Email & sponsors', 'plain')}</div></div>
  <div class="paper"><article class="feature-story"><div class="storybody">
  <div class="edition-label">${stars} ${e.topic}</div><h2>${safe(e.title)}</h2>
  ${e.paragraphs.map((s) => `<p>${safe(s)}</p>`).join('')}
@@ -214,11 +211,88 @@ function tracked(value, n, place) {
   }).forEach(([k, v]) => u.searchParams.set(k, v))
   return u.href
 }
-function subscribePreview(e) {
-  pop(
-    'The Daily Catch',
-    `<div class="join-hero"><img src="assets/press.webp" alt=""></div><p>Get the three-minute edition, including the original sources and a weekend experiment.</p><p class="small">Email delivery isn’t connected yet. Download a sample for your inbox or save a reading preference here. No email address is collected.</p>
- <form id="cadence" class="fields"><label class="field">Reading preference${select('freq', ['Weekday mornings', 'Friday roundup', 'Web only'], db.cadence || 'Weekday mornings', 'Reading preference')}</label><button class="btn gold">Save preference</button></form>
- <div class="actions">${act('newsEml/' + e.no, ic('mail', 17) + 'Sample email', 'plain')}${link('publisher/' + e.no, 'Set up distribution', 'plain')}</div>`,
-  )
+function publicCatchURL() {
+  if (typeof location === 'undefined' || location.protocol !== 'https:') return ''
+  if (!['dumb-gull.nelac.chatgpt.site','dumbgull.com','www.dumbgull.com'].includes(location.hostname)) return ''
+  return location.origin + '/daily-catch'
+}
+const signupKey = 'dumbgull:catch-request:1'
+let temporarySignupCode = ''
+function signupCode() {
+  try { return localStorage.getItem(signupKey) || temporarySignupCode }
+  catch { return temporarySignupCode }
+}
+function signupBlock(e, dialog=false) {
+  const form = signupCode() ? `<div class="catch-success" role="status">
+    <b>${ic('circle-check',20)} Signup request received</b>
+    <span>We’ll email you when the first edition is ready.</span>
+    ${act('leaveCatch', 'Withdraw this request', 'plain')}
+    <span class="signup-error" role="alert"></span></div>` :
+    `<form id="${dialog ? 'catchSignupDialog' : 'catchSignup'}" data-edition="${safe(e.no)}" method="post" action="/api/daily-catch">
+      <div class="signup-line">
+        <input name="email" aria-label="Email address" autocomplete="email" type="email" inputmode="email" placeholder="you@example.com" maxlength="254" required>
+        <input type="text" tabindex="-1" autocomplete="off" aria-hidden="true" name="website" hidden>
+        <button class="btn dark" type="submit">Join free</button>
+      </div>
+      <span class="signup-error" role="alert"></span>
+      <span class="signup-note">Join the email list for The Daily Catch from Dumb Gull. The first email is in the works. Unsubscribe anytime.</span>
+      <details><summary>How we use your email</summary>
+        <span>We save your email, signup time and issue number for this newsletter, which may include a sponsor. We don’t share your address with sponsors. Return in this browser to withdraw before launch. Each email will include an unsubscribe link.</span>
+      </details>
+    </form>`
+  return `<div class="signup-block">${form}</div>`
+}
+function showSignup(e) {
+  pop('The Daily Catch',
+    `<div class="join-hero"><img src="assets/press.webp" alt=""></div>
+     <p>Three finds, a founder lesson and a small experiment for the weekend.</p>
+     ${signupBlock(e, true)}
+     <div class="actions">${act('newsEml/' + e.no, ic('mail',17)+'Sample email','plain')}${link('catch/' + e.no,'Read online','plain')}</div>`)
+}
+async function changeSignup(button, path, payload) {
+  const error = $('.signup-error',button.closest('.signup-block'))
+  error.textContent = ''
+  const label = button.textContent
+  button.disabled = true
+  button.textContent = 'Saving…'
+  try {
+    const result = await fetch('/api/daily-catch' + path, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(15000)
+    })
+    if (result.ok && (await result.json()).ok) return true
+    if (result.status === 429) error.textContent = 'Too many requests. Please try again in an hour.'
+    else if (result.status === 400) error.textContent = 'Check your email address and try again.'
+    else error.textContent = 'We couldn’t save that. Please try again later.'
+  } catch {
+    error.textContent = 'We couldn’t confirm that change. Check your connection and try again.'
+  } finally {
+    button.disabled = false
+    button.textContent = label
+  }
+  return false
+}
+async function requestSignup(form) {
+  const button = $('button[type="submit"]', form)
+  if (button.disabled) return
+  const code = form.dataset.requestCode || crypto.randomUUID()
+  form.dataset.requestCode = code
+  const ok = await changeSignup(button,'',{
+    email: form.elements.email.value, website: form.elements.website.value,
+    issue: form.dataset.edition, consent:'daily-catch-v1', code
+  })
+  if (!ok) return
+  temporarySignupCode = code
+  try { localStorage.setItem(signupKey,code) } catch {}
+  render(true)
+  toast('Daily Catch request received. Thank you!')
+}
+async function withdrawSignup(button) {
+  const code = signupCode()
+  if (!code || button.disabled) return
+  if (!await changeSignup(button,'/remove',{code})) return
+  temporarySignupCode = ''
+  try { localStorage.removeItem(signupKey) } catch {}
+  render(true)
+  toast('This browser’s signup request was withdrawn.')
 }

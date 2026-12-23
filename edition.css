@@ -1592,3 +1592,63 @@ progress::-webkit-progress-bar {
     font-size: 0.795rem;
   }
 }
+
+/* Daily Catch launch list */
+.signup-block {
+  max-width: 31rem;
+  margin: 1.4rem 0 0;
+  text-align: left;
+  font-size: 1rem;
+  line-height: 1.42;
+}
+.signup-line {
+  display: flex;
+  align-items: stretch;
+  gap: .45rem;
+  padding: .34rem;
+  background: #fff;
+  border: 1px solid #19283438;
+  border-radius: 1.2rem;
+  box-shadow: 0 4px 12px #14243a0a;
+}
+.signup-line input[type=email] {
+  background: transparent;
+  color: #101721;
+  min-width: 0;
+  flex: 1;
+  border: none;
+  font: inherit;
+  padding: .7rem .9rem;
+  border-radius: .9rem;
+}
+.signup-line input[hidden] {display:none}
+.signup-line input:focus-visible {outline: 2px solid #274877;}
+.signup-line .btn {border-radius:.9rem; min-height: 3rem; padding: 0 1.3rem; white-space: nowrap;}
+.signup-line .btn:disabled {opacity: .75; cursor: wait}
+.signup-note, .signup-block details, .signup-error {
+  display: block;
+  font-size: .9rem;
+  margin: .65rem .12rem 0;
+  color: #253648;
+}
+.signup-block details {margin-top: .35rem;}
+.signup-block summary {cursor:pointer; font-weight: 680; list-style:revert; display:list-item;}
+.signup-block details[open] span {display:block; margin-top: .5rem}
+.signup-error {font-weight: 680; color:#872115;}
+.signup-error:empty {display:none;}
+.catch-success {display:grid; gap:.4rem; padding:1.15rem; background:#ffffffdc; border-radius:1.25rem}
+.catch-success b {display:flex; align-items:center; gap:.55rem}
+.catch-success .plain {justify-self:start; font-size:.93rem; text-decoration:underline}
+#audience {margin-top: 1rem}
+#audience .plain {text-decoration:underline}
+@media (max-width: 740px) {
+ .signup-block {margin: 1.2rem auto 0}
+ .signup-line input[type=email] {padding: .6rem}
+ .signup-line .btn {padding:0 .9rem}
+ .press-banner:not(.press-mini) .press-img {width: 55%;max-width:195px; margin-top: 1rem}
+ .press-banner .signup-note,.press-banner .signup-block details {text-align:center;}
+}
+@media (max-width: 380px) {
+ .signup-line {display:grid;grid-template-columns:minmax(0,1fr)}
+ .signup-line input[type=email] {text-align:center;}
+}
